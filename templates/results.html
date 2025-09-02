@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Backtest Results - Trading Toolbox</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #0f0f0f;
+      color: #e0e0e0;
+      margin: 0;
+      padding: 20px;
+    }
+    h1, h2 {
+      text-align: center;
+      color: #00ffcc;
+    }
+    .container {
+      max-width: 1000px;
+      margin: auto;
+      animation: expandLine 2s ease-in;
+    }
+    @keyframes expandLine {
+            from {
+                width: 30%;
+                opacity: 0;
+            }
+            to {
+                width: 100%;
+                opacity: 1;
+            }
+        }
+    .metrics {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-around;
+      margin: 20px 0;
+      gap: 15px;
+    }
+    .metric {
+      background-color: #1a1a1a;
+      padding: 15px 25px;
+      border-radius: 8px;
+      box-shadow: 0 0 8px #00ffcc33;
+      flex: 1 1 30%;
+      text-align: center;
+    }
+    .chart-container {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    .chart-container img {
+      width: 100%;
+      max-width: 900px;
+      border: 2px solid #00ffcc;
+      border-radius: 5px;
+    }
+    .trades {
+      background-color: #1a1a1a;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 0 6px #00ffcc33;
+      margin-top: 30px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      padding: 8px;
+      border-bottom: 1px solid #444;
+      text-align: center;
+    }
+    th {
+      background-color: #00ffcc22;
+      color: #00ffcc;
+    }
+    a.button {
+      display: block;
+      text-align: center;
+      margin-top: 30px;
+      color: #0f0f0f;
+      background-color: #00ffcc;
+      padding: 10px 20px;
+      border-radius: 8px;
+      text-decoration: none;
+      width: 200px;
+      margin: 30px auto 0;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📊 Backtest Results</h1>
+
+    <div class="metrics">
+        <div class="metric">Final Capital<br><strong>₹{{ "{:,.2f}".format(final_capital) }}</strong></div>
+        <div class="metric">Sharpe Ratio<br><strong>{{ sharpe_ratio }}</strong></div>
+        <div class="metric">Win/Loss Ratio<br><strong>{{ win_loss_ratio }}</strong></div>
+        <div class="metric">Avg Trade Return<br><strong>{{ avg_trade_return }}%</strong></div>
+        <div class="metric">Max Drawdown<br><strong>{{ max_drawdown }}%</strong></div>
+      </div>
+      
+
+    <div class="chart-container">
+      <h2>📉 Drawdown Chart</h2>
+      <img src="data:image/png;base64,{{ plot_drawdown }}" alt="Drawdown Chart">
+    </div>
+
+    <div class="chart-container">
+      <h2>📈 Price with Signals</h2>
+      <img src="data:image/png;base64,{{ plot_price }}" alt="Price with Signals Chart">
+    </div>
+
+    <div class="chart-container">
+      <h2>💼 Portfolio Value Over Time</h2>
+      <img src="data:image/png;base64,{{ plot_portfolio }}" alt="Portfolio Value Chart">
+    </div>
+
+    <div class="trades">
+      <h2>📋 Positions Taken During Backtest</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Action</th>
+            <th>Date</th>
+            <th>Shares</th>
+            <th>Price</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for trade in positions %}
+          <tr>
+            <td>{{ trade[0] }}</td>
+            <td>{{ trade[1] }}</td>
+            <td>{{ trade[2] }}</td>
+            <td>₹{{ "%.2f"|format(trade[3]) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <a class="button" href="/">⬅️ Back to Home</a>
+  </div>
+</body>
+</html>

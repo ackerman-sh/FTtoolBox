@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet"/>
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+  <title>Trading Toolbox</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #111;
+      color: #eee;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 3rem auto;
+      padding: 2rem;
+      background-color: #1a1a1a;
+      border-radius: 8px;
+      box-shadow: 0 0 10px #000;
+      animation: expandLine 2s ease-in;
+    }
+
+    @keyframes expandLine {
+            from {
+                width: 30%;
+                opacity: 0;
+            }
+            to {
+                width: 100%;
+                opacity: 1;
+            }
+        }
+
+    h1 {
+      text-align: center;
+      color: #00ff99;
+      margin-bottom: 2rem;
+    }
+
+    .input-group {
+      margin-bottom: 1.5rem;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: bold;
+    }
+
+    input {
+      width: 97%;
+      padding: 0.6rem;
+      border-radius: 4px;
+      border: 1px solid #333;
+      background-color: #222;
+      color: #fff;
+    }
+
+    .error {
+      color: #ff4d4d;
+      font-size: 0.9rem;
+      margin-top: 0.3rem;
+      display: block;
+    }
+
+    button {
+      width: 100%;
+      padding: 0.8rem;
+      margin-bottom: 10px;
+      background-color: #00cc88;
+      border: none;
+      border-radius: 4px;
+      font-size: 1rem;
+      font-weight: bold;
+      color: #000;
+      cursor: pointer;
+      transition: background-color 0.2s ease-in-out;
+    }
+
+    button:hover {
+      background-color: #00e6a8;
+    }
+    
+    
+  .select2-container--default .select2-dropdown {
+    background-color: #1a1a1a;     
+    border: 1px solid #333;         
+    border-radius: 4px;
+    
+  }
+  
+  .select2-container--default .select2-results__options {
+    background-color: #1a1a1a;     
+    color: #eee;                 
+    max-height: 200px;           
+    overflow-y: auto;
+    
+  }
+  
+  /* Individual option default */
+  .select2-container--default .select2-results__option {
+    padding: 6px 12px;
+    color: #eee;
+  }
+  
+  .select2-container--default .select2-results__option--highlighted {
+    background-color: #00cc88;     
+    color: #000;                    
+  }
+  
+  .select2-container--default .select2-results__option[aria-disabled=true] {
+    color: #777;
+  }
+  
+  
+  .select2-container--default .select2-search--dropdown .select2-search__field {
+    background-color: #222;
+    color: #eee;
+    border: 1px solid #333;
+    border-radius: 4px;
+    padding: 4px 8px;
+    margin: 4px 8px;
+  }
+  
+  
+  .select2-container--default .select2-selection--single {
+    background-color: #222;
+    border: 1px solid #333;
+    border-radius: 4px;
+    height: auto;
+    padding: 0.6rem;
+    box-sizing: border-box;
+  }
+  
+  .select2-container--default .select2-selection__rendered {
+    color: #eee;
+    line-height: 1.2;
+  }
+  
+  .select2-container--default .select2-selection__arrow b {
+    border-color: #eee transparent transparent transparent;
+  }
+
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Financial Trading Toolbox</h1>
+    <form id="trade-form">
+      
+      <div class="input-group">
+        <label for="ticker">Ticker Symbol</label>
+        <select id="ticker" style="width: 100%;">
+          <option value="">Select a symbol</option>
+        </select>
+        <span class="error" id="err-ticker"></span>
+      </div>
+
+      <div class="input-group">
+        <label for="start-date">Start Date</label>
+        <input type="date" id="start-date"  />
+        <span class="error" id="err-start_date"></span>
+      </div>
+
+      <div class="input-group">
+        <label for="end-date">End Date</label>
+        <input type="date" id="end-date"  />
+        <span class="error" id="err-end_date"></span>
+      </div>
+
+      <div class="input-group">
+        <label for="initial-capital">Initial Capital ($)</label>
+        <input type="number" id="initial-capital"  />
+        <span class="error" id="err-initial_capital"></span>
+      </div>
+
+      <div class="input-group">
+        <label for="sma-short">SMA Short Window (days)</label>
+        <input type="number" id="sma-short"  />
+        <span class="error" id="err-sma_short"></span>
+      </div>
+
+      <div class="input-group">
+        <label for="sma-long">SMA Long Window (days)</label>
+        <input type="number" id="sma-long"  />
+        <span class="error" id="err-sma_long"></span>
+      </div>
+
+      <div class="input-group">
+        <button type="submit">Run Backtest</button>
+        <button type="button" id="run-default">Run with Default Data</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // Load symbols into the #ticker select and initialize Select2
+    async function loadSymbols() {
+      const response = await fetch('/api/symbols');
+      const symbols = await response.json();
+  
+      const $ticker = $('#ticker');
+      Object.entries(symbols).forEach(([symbol, name]) => {
+        $ticker.append(new Option(`${symbol} : ${name}`, symbol));
+      });
+      $ticker.select2({ placeholder: 'Select a symbol', width: '100%' });
+  
+      // Autofill ticker from localStorage
+      const savedTicker = localStorage.getItem("ticker");
+      if (savedTicker) {
+        $ticker.val(savedTicker).trigger('change');
+      }
+    }
+  
+    // Autofill other fields from localStorage on load
+    window.addEventListener("DOMContentLoaded", () => {
+      loadSymbols();
+      ["start-date","end-date","initial-capital","sma-short","sma-long"]
+        .forEach(id => {
+          const v = localStorage.getItem(id);
+          if (v) document.getElementById(id).value = v;
+        });
+    });
+  
+    // Save all form fields to localStorage
+    function saveToLocalStorage() {
+      localStorage.setItem("ticker", $('#ticker').val() || "");
+      localStorage.setItem("start-date", document.getElementById("start-date").value);
+      localStorage.setItem("end-date", document.getElementById("end-date").value);
+      localStorage.setItem("initial-capital", document.getElementById("initial-capital").value);
+      localStorage.setItem("sma-short", document.getElementById("sma-short").value);
+      localStorage.setItem("sma-long", document.getElementById("sma-long").value);
+    }
+  
+    // Simple front-end validation
+    function validateForm() {
+      let isValid = true;
+      const fields = [
+        { id: "ticker", errId: "err-ticker" },
+        { id: "start-date", errId: "err-start_date" },
+        { id: "end-date", errId: "err-end_date" },
+        { id: "initial-capital", errId: "err-initial_capital" },
+        { id: "sma-short", errId: "err-sma_short" },
+        { id: "sma-long", errId: "err-sma_long" }
+      ];
+  
+      fields.forEach(({ id, errId }) => {
+        const value = id === "ticker"
+          ? ($('#ticker').val() || "").trim()
+          : document.getElementById(id).value.trim();
+        const errSpan = document.getElementById(errId);
+        if (!value) {
+          errSpan.innerText = "* Please fill this field";
+          isValid = false;
+        } else {
+          errSpan.innerText = "";
+        }
+      });
+  
+      return isValid;
+    }
+  
+    // Handle form submission
+    document.getElementById("trade-form").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      // clear previous errors
+      document.querySelectorAll(".error").forEach(el => el.innerText = "");
+      if (!validateForm()) return;
+      saveToLocalStorage();
+  
+      const payload = {
+        ticker: $('#ticker').val(),
+        start_date: document.getElementById("start-date").value,
+        end_date: document.getElementById("end-date").value,
+        initial_capital: document.getElementById("initial-capital").value,
+        sma_short: document.getElementById("sma-short").value,
+        sma_long: document.getElementById("sma-long").value
+      };
+  
+      try {
+        const res = await fetch("/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+  
+        if (res.status === 400) {
+          const data = await res.json();
+          if (data.errors) {
+            Object.entries(data.errors).forEach(([field, msg]) => {
+              const errSpan = document.getElementById(`err-${field}`);
+              if (errSpan) errSpan.innerText = msg;
+            });
+          }
+        } else if (res.status === 200) {
+          window.location.href = "/results";
+        } else {
+          alert("Unexpected server error. Try again later.");
+        }
+      } catch (err) {
+        console.error(err);
+        alert("Network error. Server might be down.");
+      }
+    });
+  
+    // Default-data button
+    document.getElementById("run-default").addEventListener("click", () => {
+      const defaults = {
+        ticker: "AAPL",
+        "start-date": "2023-01-01",
+        "end-date": "2023-12-31",
+        "initial-capital": "100000",
+        "sma-short": "2",
+        "sma-long": "5"
+      };
+      // set values
+      $('#ticker').val(defaults.ticker).trigger('change');
+      Object.entries(defaults).forEach(([id, val]) => {
+        if (id !== "ticker") document.getElementById(id).value = val;
+      });
+      saveToLocalStorage();
+      // auto-submit
+      document.getElementById("trade-form").dispatchEvent(new Event("submit"));
+    });
+  </script>
+  
+</body>
+</html>
